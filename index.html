@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoRo's Body Checkup Request</title>
+  <style>
+    :root {
+      --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --primary: #e63946;
+      --primary-dark: #c1121f;
+      --accent: #2a9d8f;
+      --accent-dark: #21776c;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #fdeaea, #fff3e0, #e0f7f4, #fdeaea);
+      background-size: 300% 300%;
+      animation: gradientShift 14s ease infinite;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      margin: 0;
+      min-height: 100vh;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    .card {
+      background: white;
+      max-width: 480px;
+      width: 100%;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+      animation: cardIn 0.8s var(--ease-bounce) both;
+      transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Progress bar at the top of the card */
+    .progress {
+      height: 6px;
+      background: #f0f0f0;
+      border-radius: 6px;
+      margin: -10px -10px 20px -10px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 6px;
+      transition: width 0.6s var(--ease-out);
+    }
+
+    h1 {
+      color: #333;
+      font-size: 24px;
+      margin-top: 0;
+      display: inline-block;
+      animation: titleBounce 1.2s var(--ease-bounce) both;
+    }
+    p { color: #444; line-height: 1.5; }
+
+    button {
+      position: relative;
+      overflow: hidden;
+      background: var(--primary);
+      border: none;
+      color: white;
+      padding: 12px 22px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 6px;
+      transition: transform 0.25s var(--ease-bounce), background 0.25s, box-shadow 0.25s;
+    }
+    /* Shine sweep across the button on hover */
+    button::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -75%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-20deg);
+      pointer-events: none;
+    }
+    button:hover::after {
+      animation: shine 0.8s var(--ease-out);
+    }
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 18px rgba(193, 18, 31, 0.3);
+    }
+    button:active {
+      transform: translateY(0) scale(0.94);
+      box-shadow: none;
+    }
+    button:focus-visible {
+      outline: 3px solid rgba(42, 157, 143, 0.5);
+      outline-offset: 2px;
+    }
+
+    .secondary { background: var(--accent); }
+    .secondary:hover {
+      background: var(--accent-dark);
+      box-shadow: 0 8px 18px rgba(33, 119, 108, 0.3);
+    }
+
+    .hidden { display: none; }
+
+    input[type="date"] {
+      font-size: 16px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin: 10px 0;
+    }
+
+    .question {
+      background: #fafafa;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 10px 0;
+      text-align: left;
+      transition: box-shadow 0.3s var(--ease-out), transform 0.3s var(--ease-bounce);
+    }
+    .question:hover {
+      transform: translateX(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .question label {
+      margin-right: 14px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-bounce);
+      display: inline-block;
+    }
+    .question label:hover { transform: scale(1.1); }
+
+    .reply {
+      background: #ffe8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 16px;
+      color: #333;
+    }
+
+    .stamp {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #888;
+      display: inline-block;
+      animation: heartbeat 1.8s ease-in-out infinite;
+    }
+
+    /* Each screen rises in, and its children appear one after another.
+       "backwards" (not "both") so the No button can still move freely afterwards. */
+    .screen.enter > * {
+      animation: fadeUp 0.6s var(--ease-out) backwards;
+      animation-delay: calc(var(--i, 0) * 90ms);
+    }
+
+    /* Celebration: the success message bounces in */
+    .celebrate {
+      animation: celebrate 0.9s var(--ease-bounce) both;
+    }
+
+    /* Glow on the Yes button */
+    .yes-pulse { animation: softGlow 2s ease-in-out infinite; }
+
+    /* Background emojis drifting and swaying */
+    .bg-float {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bg-float span {
+      position: absolute;
+      bottom: -60px;
+      font-size: 26px;
+      opacity: 0.4;
+      animation: floatUp linear infinite, sway 4s ease-in-out infinite;
+    }
+
+    /* Confetti and emoji bursts */
+    .piece {
+      position: absolute;
+      top: -30px;
+      font-size: 22px;
+      pointer-events: none;
+      animation: fall 2.8s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes titleBounce {
+      0%   { opacity: 0; transform: translateY(-20px) scale(0.9); }
+      60%  { opacity: 1; transform: translateY(4px) scale(1.03); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes celebrate {
+      0%   { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+      50%  { opacity: 1; transform: scale(1.08) rotate(2deg); }
+      75%  { transform: scale(0.97) rotate(-1deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes shine {
+      from { left: -75%; }
+      to   { left: 130%; }
+    }
+    @keyframes softGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.4); }
+      50%      { box-shadow: 0 0 0 10px rgba(230, 57, 70, 0); }
+    }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      15%      { transform: scale(1.2); }
+      30%      { transform: scale(1); }
+      45%      { transform: scale(1.12); }
+    }
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(0deg); }
+      to   { transform: translateY(-110vh) rotate(360deg); }
+    }
+    @keyframes sway {
+      0%, 100% { margin-left: 0; }
+      50%      { margin-left: 30px; }
+    }
+    @keyframes fall {
+      to { transform: translateY(520px) rotate(300deg); opacity: 0; }
+    }
+
+    /* Respect visitors who have reduced motion turned on */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .bg-float { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-float" id="bgFloat"></div>
+
+  <div class="card">
+
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+    <!-- Step 1: The official request -->
+    <div id="step1" class="screen">
+      <h1>Official Notice to Mr. Pandita 💊🩸</h1>
+      <p>Dear Robin, you are a legend, and your B12 level is low. Please let us get it checked.</p>
+      <p>I am your annoying friend and I would like to annoy you forever. For that, I need you to keep your memory healthy, so let us check your B12 together.</p>
+      <p>Please pick your reason for avoiding a checkup:</p>
+      <button onclick="answer('Needles are scary. Let us face them together, one small step at a time.')">Needles</button>
+      <button onclick="answer('Busy weeks happen. Let us pick a time that fits your day.')">No time</button>
+    </div>
+
+    <!-- Step 2: Response and choices -->
+    <div id="step2" class="screen hidden">
+      <div class="reply" id="replyText"></div>
+      <p>So, what is the plan, RoRo?</p>
+      <button onclick="showDatePicker()">Let us pick a day</button>
+      <button class="secondary" onclick="showBusy()">Not yet, I am busy</button>
+    </div>
+
+    <!-- Step 3: Pick a day -->
+    <div id="step3" class="screen hidden">
+      <p>Choose a day. A B12 test is quick, and it will not hurt as much as you think.</p>
+      <input type="date" id="dayPicker">
+      <br>
+      <button onclick="showCheck()">Send it</button>
+    </div>
+
+    <!-- Step 4: Quick body check -->
+    <div id="stepCheck" class="screen hidden">
+      <p>Quick body check. Ten seconds, no needles, promise! 🤞</p>
+      <div class="question">
+        <p>1. Are you feeling more tired than usual, or are you just a sloth in human form? 🦥</p>
+        <label><input type="radio" name="q1" value="Yes" onchange="checkDone()"> Yes</label>
+        <label><input type="radio" name="q1" value="No" onchange="checkDone()"> No</label>
+      </div>
+      <div class="question">
+        <p>2. Any tingling or numbness in your hands or feet, or are your fingers just doing the cha-cha? 🕺</p>
+        <label><input type="radio" name="q2" value="Yes" onchange="checkDone()"> Yes</label>
+        <label><input type="radio" name="q2" value="No" onchange="checkDone()"> No</label>
+      </div>
+      <div class="question">
+        <p>3. Have you been forgetting things lately, like where you left your keys or your own birthday? 🔑</p>
+        <label><input type="radio" name="q3" value="Yes" onchange="checkDone()"> Yes</label>
+        <label><input type="radio" name="q3" value="No" onchange="checkDone()"> No</label>
+      </div>
+    </div>
+
+    <!-- Step 5: Yes or No -->
+    <div id="step5" class="screen hidden">
+      <p>Will you go for checkup?</p>
+      <button class="yes-pulse" onclick="sayYes()">Yes</button>
+      <button class="secondary" onclick="sayNo()">No</button>
+    </div>
+
+    <!-- Step 6: Playful reply after No -->
+    <div id="step6" class="screen hidden">
+      <div class="reply">Nice try, Einstein! You are going anyway. Pretty please? 🌵</div>
+      <p>Your move:</p>
+      <button class="yes-pulse" onclick="sayYes()">Fine, I will go</button>
+    </div>
+
+    <!-- Step 7: Final message -->
+    <div id="step7" class="screen hidden">
+      <div class="reply celebrate" id="finalText"></div>
+      <button onclick="startOver()">Start over</button>
+    </div>
+
+    <!-- Step 8: "I am busy" page with the dodging No button -->
+    <div id="stepBusy" class="screen hidden">
+      <p>Oh, you are busy? Busy is fine, but your health is important too.</p>
+      <p>Will you go for checkup?</p>
+      <button class="yes-pulse" onclick="sayYes()">Yes</button>
+      <button id="noBtn" class="secondary" onclick="sayNo()">No</button>
+    </div>
+
+    <p class="stamp">Signed with love, your best friend 💛</p>
+
+  </div>
+
+  <script>
+    // Floating emojis in the background
+    (function () {
+      var emojis = ["💊", "🩸", "💛", "🌿", "⭐", "🌵", "🎈"];
+      var box = document.getElementById("bgFloat");
+      for (var i = 0; i < 14; i++) {
+        var s = document.createElement("span");
+        s.textContent = emojis[i % emojis.length];
+        s.style.left = Math.floor(Math.random() * 95) + "%";
+        s.style.animationDuration = (16 + Math.random() * 14) + "s, 4s";
+        s.style.animationDelay = (-Math.random() * 25) + "s, 0s";
+        box.appendChild(s);
+      }
+    })();
+
+    // The No button jumps up to 6 times, then stays still so it can always be clicked
+    var dodgeCount = 0;
+    var maxDodges = Infinity;
+    var noBtn = document.getElementById("noBtn");
+
+    noBtn.addEventListener("mouseenter", function () {
+      if (dodgeCount < maxDodges) {
+        dodgeCount++;
+        var x = Math.floor(Math.random() * 120) - 60;
+        var y = Math.floor(Math.random() * 40) - 20;
+        noBtn.style.transition = "transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1)";
+        noBtn.style.transform = "translate(" + x + "px, " + y + "px) rotate(" + (x / 4) + "deg)";
+      }
+    });
+
+    // How far along the journey each screen is, shown in the progress bar
+    var progressSteps = {
+      step1: 10, step2: 25, step3: 40, stepCheck: 55,
+      step5: 70, step6: 80, stepBusy: 70, step7: 100
+    };
+
+    function setProgress(id) {
+      var bar = document.getElementById("progressBar");
+      bar.style.width = (progressSteps[id] || 0) + "%";
+    }
+
+    // Shows a screen and staggers its contents in
+    function show(id) {
+      var el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.remove("enter");
+      void el.offsetWidth;
+      Array.prototype.forEach.call(el.children, function (child, i) {
+        child.style.setProperty("--i", i);
+      });
+      el.classList.add("enter");
+      setProgress(id);
+    }
+
+    function hide(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function hideAll() {
+      ["step1", "step2", "step3", "stepCheck", "step5", "step6", "step7", "stepBusy"].forEach(hide);
+    }
+
+    // Drops a burst of emojis from the top of the card
+    function burst(emojis, count) {
+      var card = document.querySelector(".card");
+      for (var i = 0; i < count; i++) {
+        var piece = document.createElement("span");
+        piece.className = "piece";
+        piece.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        piece.style.left = Math.floor(Math.random() * 90) + "%";
+        piece.style.animationDelay = (Math.random() * 0.5) + "s";
+        card.appendChild(piece);
+        setTimeout(removePiece(piece), 3500);
+      }
+    }
+
+    function removePiece(piece) {
+      return function () {
+        if (piece.parentNode) {
+          piece.parentNode.removeChild(piece);
+        }
+      };
+    }
+
+    function answer(text) {
+      hide("step1");
+      document.getElementById("replyText").textContent = text;
+      show("step2");
+    }
+
+    function showDatePicker() {
+      hide("step2");
+      show("step3");
+    }
+
+    function showBusy() {
+      hide("step2");
+      show("stepBusy");
+    }
+
+    function showCheck() {
+      hide("step3");
+      show("stepCheck");
+    }
+
+    // Moves on once all three questions have an answer
+    function checkDone() {
+      var q1 = document.querySelector('input[name="q1"]:checked');
+      var q2 = document.querySelector('input[name="q2"]:checked');
+      var q3 = document.querySelector('input[name="q3"]:checked');
+      if (q1 && q2 && q3) {
+        hideAll();
+        show("step5");
+      }
+    }
+
+    function sayYes() {
+      hideAll();
+      document.getElementById("finalText").textContent =
+        "Booked! Wear something nice, you are still a legend. 💛";
+      show("step7");
+      burst(["🎉", "🎊", "💛", "⭐", "🥳"], 26);
+    }
+
+    function sayNo() {
+      hideAll();
+      show("step6");
+      burst(["🌵", "😜", "🙈", "💥"], 10);
+    }
+
+    function startOver() {
+      hideAll();
+      noBtn.style.transition = "";
+      noBtn.style.transform = "none";
+      dodgeCount = 0;
+      document.querySelectorAll('input[type="radio"]').forEach(function (r) {
+        r.checked = false;
+      });
+      show("step1");
+    }
+  </script>
+</body>
+</html>
